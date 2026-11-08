@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sopralluogo">
+<meta name="theme-color" content="#1f6fb2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-180.png">
+<title>Sopralluogo · Cantiere SG</title>
+<style>
+:root{--acc:#1f6fb2;--acc2:#e07a3f;--ink:#1d2733;--mute:#6b7785;--line:#d9dee5;--bg:#f3f5f8;--surf:#fff;--ok:#1e8e3e;--bad:#c0392b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px}
+main{padding:12px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,textarea,select{width:100%;font-size:17px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit}
+textarea{min-height:90px;resize:vertical}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-size:17px;font-weight:600;background:var(--acc);color:#fff;margin-top:10px}
+.btn.sec{background:#e8eef5;color:var(--acc)}
+.btn.or{background:var(--acc2)}
+.btn.ok{background:var(--ok)}
+.btn.small{display:inline-block;width:auto;padding:9px 14px;font-size:15px;margin:6px 6px 0 0}
+.btn.del{background:#fde8e6;color:var(--bad)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.list .it{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:#fff}
+.list .it .tx{flex:1;min-width:0}
+.list .it b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .it small{color:var(--mute)}
+.tag{font-size:12px;padding:3px 8px;border-radius:999px;background:#e8eef5;color:var(--acc);white-space:nowrap}
+.tag.ok{background:#e3f4e8;color:var(--ok)}
+.amb{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:#fafbfc}
+.amb .hd{display:flex;gap:8px;align-items:center}
+.amb .hd input{font-weight:600}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px;font-size:13px;text-align:center}
+.res div{background:#eef4fa;border-radius:8px;padding:6px 2px}
+.res b{display:block;font-size:15px}
+.tot{margin-top:10px;font-weight:600}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.foto{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.foto img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#ddd}
+.foto .fb{padding:6px}
+.foto input,.foto select{font-size:14px;padding:7px 8px;margin-top:4px}
+.foto .x{width:100%;border:0;background:#fde8e6;color:var(--bad);padding:7px;font-size:14px;margin-top:6px;border-radius:8px}
+.nota{border-left:3px solid var(--acc);padding:6px 10px;margin:8px 0;background:#f6f9fc;border-radius:0 8px 8px 0}
+.nota small{color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:8px 2px 9px;font-size:12px;color:var(--mute)}
+nav button span{display:block;font-size:22px;line-height:26px}
+nav button.on{color:var(--acc);font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1d2733;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;max-width:90vw;text-align:center}
+.vuoto{text-align:center;color:var(--mute);padding:30px 10px}
+.passi{margin:8px 0 0;padding-left:20px}
+.passi li{margin:6px 0}
+.mic{font-size:13px;color:var(--mute)}
+input.n{text-align:right}
+</style>
+</head>
+<body>
+<header><button id="back" hidden>‹ Elenco</button><h1 id="tit">Sopralluoghi</h1></header>
+<main id="app"></main>
+<nav id="nav" hidden>
+ <button data-t="cli"><span>👤</span>Cliente</button>
+ <button data-t="amb"><span>📐</span>Misure</button>
+ <button data-t="fot"><span>📷</span>Foto</button>
+ <button data-t="not"><span>📝</span>Appunti</button>
+ <button data-t="inv"><span>📤</span>Invia</button>
+</nav>
+<input type="file" id="fcam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fgal" accept="image/*" multiple hidden>
+<script>
+"use strict";
+/* ===== lettura delle misure: stessa funzione del programma Cantiere SG ===== */
+function geoParse(txt){var NU="(\\d+(?:[.,]\\d+)?)",X="(?:x|per|\\*|×)",out=[],fx=function(s){return String(s).replace(".",",")},nv=function(s){return parseFloat(String(s).replace(",","."))};
+ var segs=String(txt||"").replace(/\bvirgola\b/gi,",").replace(/(\d)\s*metri\s*(\d)/gi,"$1,$2").split(/\n|;|\.\s+(?=[a-zà-ù])|\be poi\b|\bpoi\b/i);
+ segs.forEach(function(sg){var t=" "+sg.toLowerCase().replace(/[°]/g,"").replace(/\bmetri\b|\bmt\b|\bm\b|\bcm\b/g," ")+" ";if(!/\d/.test(t))return;var o={n:"",L:"",W:"",H:"",P:"",D:""},m,det=0;
+  var rd=new RegExp("(?:detra\\w*|sottra\\w*|togli\\w*|meno|a detrarre|porta|porte|finestra|finestre|portafinestra|portafinestre|apertura|aperture|vano|vani)\\s*(?:(?:porta|porte|finestra|finestre|portafinestra|portafinestre|apertur\\w+|van\\w+)\\s*)?(?:(?:di|da)\\s*)?(?:((?<![\\d.,])\\d+(?![\\d.,]))\\s*(?:porta|porte|finestra|finestre|portafinestra|portafinestre|apertur\\w+|van\\w+)?\\s*(?:di|da)?\\s*)?"+NU+"\\s*"+X+"\\s*"+NU,"g");
+  t=t.replace(new RegExp("(?<![\\d.,])(\\d+)(?![\\d.,])\\s*(?:porta|porte|finestra|finestre|portafinestra|portafinestre|apertur\\w+|van\\w+)\\s*(?:di|da)?\\s*"+NU+"\\s*"+X+"\\s*"+NU,"g"),function(_,c,a,b){det+=(+c)*nv(a)*nv(b);return " "});
+  t=t.replace(rd,function(_,c,a,b){det+=(c?+c:1)*nv(a)*nv(b);return " "});
+  if(det)o.D=fx(String(Math.round(det*100)/100));
+  t=t.replace(new RegExp("(?:altezza|alt\\.?|h)\\s*(?:di\\s*)?"+NU,"g"),function(_,v){o.H=fx(v);return " "});
+  t=t.replace(new RegExp("perimetro\\s*(?:di\\s*)?"+NU,"g"),function(_,v){o.P=fx(v);return " "});
+  t=t.replace(new RegExp("lung\\w*\\s*(?:di\\s*)?"+NU,"g"),function(_,v){o.L=fx(v);return " "});
+  t=t.replace(new RegExp("larg\\w*\\s*(?:di\\s*)?"+NU,"g"),function(_,v){o.W=fx(v);return " "});
+  if(!o.L&&!o.W){if(m=new RegExp(NU+"\\s*"+X+"\\s*"+NU+"\\s*"+X+"\\s*"+NU).exec(t)){o.L=fx(m[1]);o.W=fx(m[2]);if(!o.H)o.H=fx(m[3]);t=t.replace(m[0]," ")}else if(m=new RegExp(NU+"\\s*"+X+"\\s*"+NU).exec(t)){o.L=fx(m[1]);o.W=fx(m[2]);t=t.replace(m[0]," ")}}
+  var nm=t.replace(/\d+(?:[.,]\d+)?/g," ").replace(/\b(misura|misure|lunga|lungo|larga|largo|alta|alto|di|da|per|x|e|con|stanza|ambiente|e'|è|detra\w*|sottra\w*|togli\w*|meno|porta|porte|finestra|finestre|vano|vani|altezza|alt|perimetro)\b/g," ").replace(/[^a-zà-ù ]/g," ").replace(/\s+/g," ").trim();
+  o.n=nm?nm.charAt(0).toUpperCase()+nm.slice(1):"";if(o.L||o.W||o.P||o.H||o.D)out.push(o)});
+ return out}
+function num(v){var s=String(v==null?"":v).replace(/\s/g,"").replace(/,/g,".");if(!s)return 0;if(!/^[0-9.+\-*/()]+$/.test(s))return parseFloat(s)||0;try{var r=Function('"use strict";return ('+s+')')();return isFinite(r)?r:0}catch(e){return parseFloat(s)||0}}
+function geoCalc(x){var L=num(x.L),W=num(x.W),H=num(x.H),D=num(x.D),has=String(x.L||"").trim()!==""&&String(x.W||"").trim()!=="",pe=String(x.P||"").trim()!==""?num(x.P):(has?2*(L+W):0);return {pav:has?L*W:0,per:pe,par:Math.max(0,pe*H-D),sof:has?L*W:0}}
+function f2(n){return (Math.round(n*100)/100).toLocaleString("it-IT",{maximumFractionDigits:2})}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function oggi(){var d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)}
+function ora(){return new Date().toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}
+function dtIt(d){return d?String(d).split("-").reverse().join("/"):""}
+function toast(t){var o=document.createElement("div");o.className="toast";o.textContent=t;document.body.appendChild(o);setTimeout(function(){o.remove()},2600)}
+
+/* ===== archivio sul telefono (IndexedDB) ===== */
+var DB=null;
+function dbOpen(){return new Promise(function(ok,ko){var r=indexedDB.open("sopralluoghi-sg",1);r.onupgradeneeded=function(){r.result.createObjectStore("s",{keyPath:"id"})};r.onsuccess=function(){DB=r.result;ok()};r.onerror=function(){ko(r.error)}})}
+function dbTx(m){return DB.transaction("s",m).objectStore("s")}
+function dbAll(){return new Promise(function(ok,ko){var r=dbTx("readonly").getAll();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ko(r.error)}})}
+function dbPut(o){return new Promise(function(ok,ko){var r=dbTx("readwrite").put(o);r.onsuccess=function(){ok()};r.onerror=function(){ko(r.error)}})}
+function dbDel(id){return new Promise(function(ok,ko){var r=dbTx("readwrite").delete(id);r.onsuccess=function(){ok()};r.onerror=function(){ko(r.error)}})}
+
+var CUR=null,TAB="cli",ST=null;
+function salva(){if(!CUR)return;CUR.mod=Date.now();clearTimeout(ST);ST=setTimeout(function(){dbPut(CUR).catch(function(e){toast("Non riesco a salvare sul telefono: "+e)})},250)}
+function salvaSubito(){clearTimeout(ST);if(CUR)return dbPut(CUR);return Promise.resolve()}
+function nuovo(){return {id:"s"+Date.now().toString(36),creato:new Date().toISOString(),mod:Date.now(),data:oggi(),cliente:{nome:"",tel:"",mail:"",indirizzo:"",comune:""},cantiere:"",oggetto:"",richieste:"",ambienti:[],foto:[],appunti:[],inviato:""}}
+
+/* ===== elenco ===== */
+function elenco(){CUR=null;document.getElementById("nav").hidden=true;document.getElementById("back").hidden=true;document.getElementById("tit").textContent="Sopralluoghi";
+ dbAll().then(function(L){L.sort(function(a,b){return b.mod-a.mod});
+  var h='<button class="btn or" data-a="nuovo">＋ Nuovo sopralluogo</button><div class="list" style="margin-top:14px">';
+  if(!L.length)h+='<div class="vuoto">Nessun sopralluogo.<br>Premi «Nuovo sopralluogo» quando sei dal cliente.</div>';
+  L.forEach(function(s){h+='<div class="it" data-apri="'+s.id+'"><div class="tx"><b>'+esc(s.cliente.nome||"(cliente da scrivere)")+'</b><small>'+dtIt(s.data)+(s.oggetto?" · "+esc(s.oggetto):"")+'<br>'+s.ambienti.length+' ambienti · '+s.foto.length+' foto</small></div>'+(s.inviato?'<span class="tag ok">inviato ✓</span>':'<span class="tag">da inviare</span>')+'</div>'});
+  h+='</div><p class="hint" style="text-align:center;margin-top:18px">I sopralluoghi restano su questo telefono finché non li invii tu al PC.</p>';
+  document.getElementById("app").innerHTML=h}).catch(function(e){document.getElementById("app").innerHTML='<div class="card">Errore: '+esc(e)+'</div>'})}
+
+function apri(s,tab){CUR=s;TAB=tab||"cli";document.getElementById("nav").hidden=false;document.getElementById("back").hidden=false;scheda()}
+
+/* ===== scheda ===== */
+function scheda(){var s=CUR;document.getElementById("tit").textContent=s.cliente.nome||"Nuovo sopralluogo";
+ [].forEach.call(document.querySelectorAll("nav button"),function(b){b.classList.toggle("on",b.dataset.t===TAB)});
+ var h="";
+ if(TAB==="cli"){h+='<div class="card"><h2>👤 Cliente e lavori</h2>'+
+  '<label>Nome e cognome del cliente</label><input data-k="cliente.nome" value="'+esc(s.cliente.nome)+'" autocomplete="off" placeholder="es. Mario Rossi">'+
+  '<div class="row"><div><label>Telefono</label><input data-k="cliente.tel" type="tel" value="'+esc(s.cliente.tel)+'"></div><div><label>Data</label><input data-k="data" type="date" value="'+esc(s.data)+'"></div></div>'+
+  '<label>Email</label><input data-k="cliente.mail" type="email" value="'+esc(s.cliente.mail)+'" autocapitalize="off">'+
+  '<label>Indirizzo del cantiere</label><input data-k="cantiere" value="'+esc(s.cantiere)+'" placeholder="via, numero">'+
+  '<label>Comune</label><input data-k="cliente.comune" value="'+esc(s.cliente.comune)+'" placeholder="es. Letojanni">'+
+  '<label>Lavori da fare (oggetto)</label><input data-k="oggetto" value="'+esc(s.oggetto)+'" placeholder="es. Rifacimento bagno e cucina">'+
+  '<label>Cosa chiede il cliente</label><textarea data-k="richieste" placeholder="Scrivi o detta con il microfono della tastiera 🎤">'+esc(s.richieste)+'</textarea>'+
+  '<button class="btn" data-a="vai" data-t="amb">Avanti: misure ›</button></div>'}
+ if(TAB==="amb"){var T={pav:0,per:0,par:0,sof:0};
+  h+='<div class="card"><h2>📐 Misure degli ambienti</h2><label>Detta o scrivi (una stanza per riga)</label><textarea id="dett" placeholder="Bagno 3,2 per 2,1 altezza 2,7 detrai porta 0,8 per 2,1&#10;Cucina 4 per 3,5 altezza 2,7 finestra 1,2 per 1,4"></textarea><p class="mic">Tocca 🎤 sulla tastiera per dettare. Capisce «per» e «x», altezza, perimetro, porte e finestre da togliere.</p><button class="btn" data-a="dett">Aggiungi gli ambienti</button><button class="btn sec" data-a="ambv">＋ Ambiente vuoto (scrivo i numeri)</button></div>';
+  if(s.ambienti.length){h+='<div class="card">';
+   s.ambienti.forEach(function(a,i){var c=geoCalc(a);T.pav+=c.pav;T.per+=c.per;T.par+=c.par;T.sof+=c.sof;
+    h+='<div class="amb"><div class="hd"><input data-a-i="'+i+'" data-f="n" value="'+esc(a.n)+'" placeholder="Nome (es. Bagno)"><button class="btn small del" data-a="ambdel" data-i="'+i+'">✕</button></div>'+
+    '<div class="row3"><div><label>Lungh. m</label><input class="n" inputmode="decimal" data-a-i="'+i+'" data-f="L" value="'+esc(a.L)+'"></div><div><label>Largh. m</label><input class="n" inputmode="decimal" data-a-i="'+i+'" data-f="W" value="'+esc(a.W)+'"></div><div><label>Altezza m</label><input class="n" inputmode="decimal" data-a-i="'+i+'" data-f="H" value="'+esc(a.H)+'"></div></div>'+
+    '<div class="row"><div><label>Perimetro m (se lo sai)</label><input class="n" inputmode="decimal" data-a-i="'+i+'" data-f="P" value="'+esc(a.P)+'" placeholder="auto"></div><div><label>Da togliere m² (porte…)</label><input class="n" inputmode="decimal" data-a-i="'+i+'" data-f="D" value="'+esc(a.D)+'"></div></div>'+
+    '<button class="btn small sec" data-a="vano" data-i="'+i+'">＋ Porta/finestra da togliere</button>'+
+    '<div class="res" id="res'+i+'">'+resHtml(c)+'</div></div>'});
+   h+='<div class="tot" id="tot">'+totHtml(T)+'</div></div>'}
+  h+='<button class="btn" data-a="vai" data-t="fot">Avanti: foto ›</button>'}
+ if(TAB==="fot"){h+='<div class="card"><h2>📷 Foto</h2><button class="btn or" data-a="cam">📷 Scatta una foto</button><button class="btn sec" data-a="gal">🖼 Scegli dalla galleria</button><p class="hint">Le foto vengono salvate in JPG e rimpicciolite (1600 px): leggere da inviare, nitide da stampare.</p>';
+  if(s.foto.length){var ops='<option value="">— ambiente —</option>'+s.ambienti.map(function(a){return '<option>'+esc(a.n||"Ambiente")+'</option>'}).join("");
+   h+='<div class="fotos">'+s.foto.map(function(f,i){return '<div class="foto"><img src="'+f.img+'" alt=""><div class="fb"><input data-f-i="'+i+'" data-f="c" value="'+esc(f.c)+'" placeholder="Didascalia"><select data-f-i="'+i+'" data-f="amb">'+ops.replace('<option>'+esc(f.amb)+'</option>','<option selected>'+esc(f.amb)+'</option>')+'</select><button class="x" data-a="fdel" data-i="'+i+'">Elimina</button></div></div>'}).join("")+'</div>'}
+  h+='</div><button class="btn" data-a="vai" data-t="not">Avanti: appunti ›</button>'}
+ if(TAB==="not"){h+='<div class="card"><h2>📝 Appunti</h2><textarea id="nota" placeholder="Es. il cliente vuole il piatto doccia a filo pavimento; tubi vecchi da cambiare…"></textarea><button class="btn" data-a="nota">Aggiungi appunto</button>';
+  h+=s.appunti.map(function(n,i){return '<div class="nota"><small>'+esc(n.ora)+'</small><br>'+esc(n.t).replace(/\n/g,"<br>")+' <button class="btn small del" data-a="ndel" data-i="'+i+'">✕</button></div>'}).join("");
+  h+='</div><button class="btn" data-a="vai" data-t="inv">Avanti: invia ›</button>'}
+ if(TAB==="inv"){var ok=String(s.cliente.nome).trim();
+  h+='<div class="card"><h2>📤 Invia al PC</h2><p><b>'+esc(s.cliente.nome||"Cliente non scritto")+'</b><br>'+esc(s.oggetto||"")+'<br>'+s.ambienti.length+' ambienti · '+s.foto.length+' foto · '+s.appunti.length+' appunti</p>'+
+  (ok?'':'<p style="color:var(--bad)">Scrivi almeno il nome del cliente (scheda 👤).</p>')+
+  '<button class="btn ok" data-a="invia"'+(ok?'':' disabled')+'>📤 Invia a Google Drive</button>'+
+  '<ol class="passi"><li>Premi il pulsante: si apre il menu «Condividi».</li><li>Scegli <b>«Salva in File»</b> e la cartella <b>Google Drive › Archivio Preventivi › Sopralluoghi</b><br>(oppure scegli l\'app <b>Drive</b> e la stessa cartella).</li><li>Sul PC, Cantiere SG lo trova da solo: in Home compare «Sopralluoghi dal telefono da importare».</li></ol>'+
+  (s.inviato?'<p class="hint">Ultimo invio: '+esc(s.inviato)+'. Se hai cambiato qualcosa puoi inviarlo di nuovo.</p>':'')+'</div>'+
+  '<button class="btn del" data-a="elimina">Elimina questo sopralluogo dal telefono</button>'}
+ document.getElementById("app").innerHTML=h;window.scrollTo(0,0)}
+function resHtml(c){return '<div>Pavimento<b>'+f2(c.pav)+'</b>m²</div><div>Perimetro<b>'+f2(c.per)+'</b>m</div><div>Pareti<b>'+f2(c.par)+'</b>m²</div><div>Soffitto<b>'+f2(c.sof)+'</b>m²</div>'}
+function totHtml(T){return 'Totale: pavimenti '+f2(T.pav)+' m² · pareti '+f2(T.par)+' m² · perimetri '+f2(T.per)+' m'}
+function aggiornaCalcoli(){var T={pav:0,per:0,par:0,sof:0};CUR.ambienti.forEach(function(a,i){var c=geoCalc(a);T.pav+=c.pav;T.per+=c.per;T.par+=c.par;T.sof+=c.sof;var r=document.getElementById("res"+i);if(r)r.innerHTML=resHtml(c)});var t=document.getElementById("tot");if(t)t.innerHTML=totHtml(T)}
+
+/* ===== foto: sempre JPG, max 1600 px ===== */
+function leggiFoto(file){return new Promise(function(ok){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var s=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement("canvas");c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",0.8))};im.onerror=function(){URL.revokeObjectURL(u);ok(null)};im.src=u})}
+function aggiungiFoto(files){var L=[].slice.call(files||[]);if(!L.length)return;toast("Preparo "+L.length+(L.length===1?" foto…":" foto…"));
+ var p=Promise.resolve(),n=0,ko=0;L.forEach(function(f){p=p.then(function(){return leggiFoto(f).then(function(img){if(img){CUR.foto.push({img:img,c:"",amb:"",d:oggi(),ora:ora()});n++}else ko++})})});
+ p.then(function(){return salvaSubito()}).then(function(){scheda();toast(n+(n===1?" foto aggiunta":" foto aggiunte")+(ko?" · "+ko+" non leggibili":""))})}
+
+/* ===== invio ===== */
+function nomeFile(s){var n=String(s.cliente.nome||"cliente").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,40)||"cliente";return "sopralluogo_"+s.data+"_"+n+"_"+s.id.slice(-4)+".json"}
+function pacchetto(s){var meta={tipo:"cantiere-sg-sopralluogo",versione:1,id:s.id,data:s.data,cliente:String(s.cliente.nome||"").replace(/[{}]/g,""),oggetto:String(s.oggetto||"").replace(/[{}]/g,""),ambienti:s.ambienti.length,foto:s.foto.length,inviato:new Date().toISOString()};
+ return JSON.stringify({meta:meta,cliente:s.cliente,data:s.data,cantiere:s.cantiere,oggetto:s.oggetto,richieste:s.richieste,ambienti:s.ambienti.map(function(a){return {n:a.n,L:a.L,W:a.W,H:a.H,P:a.P,D:a.D}}),appunti:s.appunti,foto:s.foto})}
+function invia(){var s=CUR,nm=nomeFile(s),txt=pacchetto(s),file;
+ try{file=new File([txt],nm,{type:"application/json"})}catch(e){file=null}
+ var fatto=function(){s.inviato=new Date().toLocaleString("it-IT");salva();scheda()};
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:nm}).then(function(){fatto();toast("Inviato ✓")}).catch(function(e){if(e&&e.name==="AbortError")toast("Invio annullato");else scarica(txt,nm,fatto)})}
+ else scarica(txt,nm,fatto)}
+function scarica(txt,nm,fatto){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:"application/json"}));a.download=nm;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);fatto();toast("File preparato: salvalo nella cartella Sopralluoghi di Drive")}
+
+/* ===== eventi ===== */
+function setK(o,k,v){var p=k.split("."),x=o;for(var i=0;i<p.length-1;i++)x=x[p[i]];x[p[p.length-1]]=v}
+document.addEventListener("input",function(e){var t=e.target;if(!CUR)return;
+ if(t.dataset.k){setK(CUR,t.dataset.k,t.value);if(t.dataset.k==="cliente.nome")document.getElementById("tit").textContent=t.value||"Nuovo sopralluogo";salva();return}
+ if(t.dataset.aI!==undefined){CUR.ambienti[+t.dataset.aI][t.dataset.f]=t.value;salva();aggiornaCalcoli();return}
+ if(t.dataset.fI!==undefined){CUR.foto[+t.dataset.fI][t.dataset.f]=t.value;salva();return}});
+document.addEventListener("change",function(e){var t=e.target;
+ if(t.id==="fcam"||t.id==="fgal"){aggiungiFoto(t.files);t.value="";return}
+ if(CUR&&t.dataset.fI!==undefined){CUR.foto[+t.dataset.fI][t.dataset.f]=t.value;salva()}});
+document.addEventListener("click",function(e){var b=e.target.closest("[data-a],[data-apri],[data-t],#back");if(!b)return;
+ if(b.id==="back"){salvaSubito().then(elenco);return}
+ if(b.dataset.apri){dbAll().then(function(L){var s=L.filter(function(x){return x.id===b.dataset.apri})[0];if(s)apri(s)});return}
+ if(b.closest("nav")){TAB=b.dataset.t;salvaSubito();scheda();return}
+ var a=b.dataset.a,i=+b.dataset.i;
+ if(a==="nuovo"){var s=nuovo();dbPut(s).then(function(){apri(s,"cli")});return}
+ if(a==="vai"){TAB=b.dataset.t;scheda();return}
+ if(a==="dett"){var tx=document.getElementById("dett").value,L=geoParse(tx);if(!L.length){toast("Non ho trovato misure: prova «Bagno 3,2 per 2,1 altezza 2,7»");return}L.forEach(function(o){CUR.ambienti.push({n:o.n||"Ambiente",L:o.L,W:o.W,H:o.H,P:o.P,D:o.D})});salva();scheda();toast(L.length+(L.length===1?" ambiente aggiunto":" ambienti aggiunti"));return}
+ if(a==="ambv"){CUR.ambienti.push({n:"",L:"",W:"",H:"",P:"",D:""});salva();scheda();return}
+ if(a==="ambdel"){if(confirm("Togliere l'ambiente «"+(CUR.ambienti[i].n||"senza nome")+"»?")){CUR.ambienti.splice(i,1);salva();scheda()}return}
+ if(a==="vano"){var r=prompt("Larghezza x altezza della porta o finestra (es. 0,8 x 2,1)","0,8 x 2,1");if(!r)return;var m=/(\d+(?:[.,]\d+)?)\s*(?:x|per|\*|×)\s*(\d+(?:[.,]\d+)?)/i.exec(r);if(!m){toast("Scrivi ad esempio 0,8 x 2,1");return}var am=CUR.ambienti[i],v=num(m[1])*num(m[2]);am.D=String(Math.round((num(am.D)+v)*100)/100).replace(".",",");salva();scheda();toast("Tolti "+f2(v)+" m² dalle pareti");return}
+ if(a==="cam"){document.getElementById("fcam").click();return}
+ if(a==="gal"){document.getElementById("fgal").click();return}
+ if(a==="fdel"){if(confirm("Eliminare questa foto?")){CUR.foto.splice(i,1);salva();scheda()}return}
+ if(a==="nota"){var t=document.getElementById("nota").value.trim();if(!t)return;CUR.appunti.push({t:t,ora:dtIt(oggi())+" "+ora()});salva();scheda();return}
+ if(a==="ndel"){if(confirm("Eliminare questo appunto?")){CUR.appunti.splice(i,1);salva();scheda()}return}
+ if(a==="invia"){salvaSubito().then(invia);return}
+ if(a==="elimina"){if(confirm("Eliminare dal telefono il sopralluogo di «"+(CUR.cliente.nome||"cliente")+"»?"+(CUR.inviato?"":"\nATTENZIONE: non l'hai ancora inviato al PC.")))dbDel(CUR.id).then(elenco);return}});
+
+/* ===== avvio ===== */
+dbOpen().then(elenco).catch(function(e){document.getElementById("app").innerHTML='<div class="card">Questo browser non permette di salvare i dati: '+esc(e)+'</div>'});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
+</script>
+</body>
+</html>
