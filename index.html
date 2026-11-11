@@ -56,6 +56,7 @@ textarea{min-height:90px;resize:vertical}
 .nota{border-left:3px solid var(--acc);padding:6px 10px;margin:8px 0;background:#f6f9fc;border-radius:0 8px 8px 0}
 .nota small{color:var(--mute)}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav[hidden]{display:none}
 nav button{border:0;background:none;padding:8px 2px 9px;font-size:12px;color:var(--mute)}
 nav button span{display:block;font-size:22px;line-height:26px}
 nav button.on{color:var(--acc);font-weight:700}
@@ -65,6 +66,26 @@ nav button.on{color:var(--acc);font-weight:700}
 .passi li{margin:6px 0}
 .mic{font-size:13px;color:var(--mute)}
 input.n{text-align:right}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#e3e9f0;border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{border:0;border-radius:9px;padding:10px;font-size:15px;font-weight:600;background:none;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--acc);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.op{display:grid;grid-template-columns:1fr 78px 70px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.op b{font-size:16px}.op input{padding:9px 8px;text-align:right}
+.op.hd{font-size:12px;color:var(--mute);padding:0 0 4px}
+.voce{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:#fff}
+.voce .vt{font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.voce .vq{font-size:13px;color:var(--mute);margin-top:4px}
+.voce.aperta{border-color:var(--acc);box-shadow:0 0 0 2px rgba(31,111,178,.15)}
+.voce.aperta .vt{-webkit-line-clamp:unset}
+.mis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mis input{padding:9px 6px;text-align:right;font-size:16px}
+.mq{font-size:20px;font-weight:700;color:var(--acc);margin-top:8px}
+.mrow{display:flex;gap:8px;align-items:center;font-size:14px;padding:6px 0;border-top:1px dashed var(--line)}
+.mrow span{flex:1}
+.giorno{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.giorno input{flex:1}
+.giorno button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;font-size:17px}
+.inv{opacity:.6}
 </style>
 </head>
 <body>
@@ -77,6 +98,14 @@ input.n{text-align:right}
  <button data-t="not"><span>📝</span>Appunti</button>
  <button data-t="inv"><span>📤</span>Invia</button>
 </nav>
+<nav id="navc" hidden>
+ <button data-ct="ore"><span>⏱</span>Ore</button>
+ <button data-ct="mis"><span>📐</span>Misure</button>
+ <button data-ct="fot"><span>📷</span>Foto</button>
+ <button data-ct="not"><span>📝</span>Note</button>
+ <button data-ct="inv"><span>📤</span>Invia</button>
+</nav>
+<input type="file" id="fdati" hidden>
 <input type="file" id="fcam" accept="image/*" capture="environment" hidden>
 <input type="file" id="fgal" accept="image/*" multiple hidden>
 <script>
@@ -108,11 +137,14 @@ function toast(t){var o=document.createElement("div");o.className="toast";o.text
 
 /* ===== archivio sul telefono (IndexedDB) ===== */
 var DB=null;
-function dbOpen(){return new Promise(function(ok,ko){var r=indexedDB.open("sopralluoghi-sg",1);r.onupgradeneeded=function(){r.result.createObjectStore("s",{keyPath:"id"})};r.onsuccess=function(){DB=r.result;ok()};r.onerror=function(){ko(r.error)}})}
-function dbTx(m){return DB.transaction("s",m).objectStore("s")}
-function dbAll(){return new Promise(function(ok,ko){var r=dbTx("readonly").getAll();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ko(r.error)}})}
-function dbPut(o){return new Promise(function(ok,ko){var r=dbTx("readwrite").put(o);r.onsuccess=function(){ok()};r.onerror=function(){ko(r.error)}})}
-function dbDel(id){return new Promise(function(ok,ko){var r=dbTx("readwrite").delete(id);r.onsuccess=function(){ok()};r.onerror=function(){ko(r.error)}})}
+/* «s» = sopralluoghi, «c» = cantieri (ore, misure, foto, note), «k» = dati presi dal PC e impostazioni */
+function dbOpen(){return new Promise(function(ok,ko){var r=indexedDB.open("sopralluoghi-sg",2);r.onupgradeneeded=function(){var d=r.result;["s","c"].forEach(function(n){if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:"id"})});if(!d.objectStoreNames.contains("k"))d.createObjectStore("k")};r.onsuccess=function(){DB=r.result;ok()};r.onerror=function(){ko(r.error)}})}
+function dbTx(m,st){return DB.transaction(st||"s",m).objectStore(st||"s")}
+function dbAll(st){return new Promise(function(ok,ko){var r=dbTx("readonly",st).getAll();r.onsuccess=function(){ok(r.result||[])};r.onerror=function(){ko(r.error)}})}
+function dbPut(o,st){return new Promise(function(ok,ko){var r=dbTx("readwrite",st).put(o);r.onsuccess=function(){ok()};r.onerror=function(){ko(r.error)}})}
+function dbDel(id,st){return new Promise(function(ok,ko){var r=dbTx("readwrite",st).delete(id);r.onsuccess=function(){ok()};r.onerror=function(){ko(r.error)}})}
+function kGet(k){return new Promise(function(ok,ko){var r=dbTx("readonly","k").get(k);r.onsuccess=function(){ok(r.result)};r.onerror=function(){ko(r.error)}})}
+function kSet(k,v){return new Promise(function(ok,ko){var r=dbTx("readwrite","k").put(v,k);r.onsuccess=function(){ok()};r.onerror=function(){ko(r.error)}})}
 
 var CUR=null,TAB="cli",ST=null;
 function salva(){if(!CUR)return;CUR.mod=Date.now();clearTimeout(ST);ST=setTimeout(function(){dbPut(CUR).catch(function(e){toast("Non riesco a salvare sul telefono: "+e)})},250)}
@@ -120,9 +152,13 @@ function salvaSubito(){clearTimeout(ST);if(CUR)return dbPut(CUR);return Promise.
 function nuovo(){return {id:"s"+Date.now().toString(36),creato:new Date().toISOString(),mod:Date.now(),data:oggi(),cliente:{nome:"",tel:"",mail:"",indirizzo:"",comune:""},cantiere:"",oggetto:"",richieste:"",ambienti:[],foto:[],appunti:[],inviato:""}}
 
 /* ===== elenco ===== */
-function elenco(){CUR=null;document.getElementById("nav").hidden=true;document.getElementById("back").hidden=true;document.getElementById("tit").textContent="Sopralluoghi";
+var MODO=localStorage.getItem("modo")==="can"?"can":"sop";
+function seg(){return '<div class="seg"><button data-modo="sop" class="'+(MODO==="sop"?"on":"")+'">📋 Sopralluoghi</button><button data-modo="can" class="'+(MODO==="can"?"on":"")+'">🏗 Cantieri</button></div>'}
+function elenco(){CUR=null;CC=null;document.getElementById("nav").hidden=true;document.getElementById("navc").hidden=true;document.getElementById("back").hidden=true;
+ if(MODO==="can"){cantieri();return}
+ document.getElementById("tit").textContent="Sopralluoghi";
  dbAll().then(function(L){L.sort(function(a,b){return b.mod-a.mod});
-  var h='<button class="btn or" data-a="nuovo">＋ Nuovo sopralluogo</button><div class="list" style="margin-top:14px">';
+  var h=seg()+'<button class="btn or" data-a="nuovo">＋ Nuovo sopralluogo</button><div class="list" style="margin-top:14px">';
   if(!L.length)h+='<div class="vuoto">Nessun sopralluogo.<br>Premi «Nuovo sopralluogo» quando sei dal cliente.</div>';
   L.forEach(function(s){h+='<div class="it" data-apri="'+s.id+'"><div class="tx"><b>'+esc(s.cliente.nome||"(cliente da scrivere)")+'</b><small>'+dtIt(s.data)+(s.oggetto?" · "+esc(s.oggetto):"")+'<br>'+s.ambienti.length+' ambienti · '+s.foto.length+' foto</small></div>'+(s.inviato?'<span class="tag ok">inviato ✓</span>':'<span class="tag">da inviare</span>')+'</div>'});
   h+='</div><p class="hint" style="text-align:center;margin-top:18px">I sopralluoghi restano su questo telefono finché non li invii tu al PC.</p>';
@@ -192,15 +228,22 @@ function scarica(txt,nm,fatto){var a=document.createElement("a");a.href=URL.crea
 
 /* ===== eventi ===== */
 function setK(o,k,v){var p=k.split("."),x=o;for(var i=0;i<p.length-1;i++)x=x[p[i]];x[p[p.length-1]]=v}
-document.addEventListener("input",function(e){var t=e.target;if(!CUR)return;
+document.addEventListener("input",function(e){var t=e.target;if(CC){cInput(t);return}if(!CUR)return;
  if(t.dataset.k){setK(CUR,t.dataset.k,t.value);if(t.dataset.k==="cliente.nome")document.getElementById("tit").textContent=t.value||"Nuovo sopralluogo";salva();return}
  if(t.dataset.aI!==undefined){CUR.ambienti[+t.dataset.aI][t.dataset.f]=t.value;salva();aggiornaCalcoli();return}
  if(t.dataset.fI!==undefined){CUR.foto[+t.dataset.fI][t.dataset.f]=t.value;salva();return}});
 document.addEventListener("change",function(e){var t=e.target;
+ if(t.id==="fdati"){prendiDati(t.files&&t.files[0]);t.value="";return}
+ if(CC&&(t.id==="fcam"||t.id==="fgal")){cFoto(t.files);t.value="";return}
+ if(CC){cChange(t);return}
  if(t.id==="fcam"||t.id==="fgal"){aggiungiFoto(t.files);t.value="";return}
  if(CUR&&t.dataset.fI!==undefined){CUR.foto[+t.dataset.fI][t.dataset.f]=t.value;salva()}});
-document.addEventListener("click",function(e){var b=e.target.closest("[data-a],[data-apri],[data-t],#back");if(!b)return;
- if(b.id==="back"){salvaSubito().then(elenco);return}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-a],[data-apri],[data-t],[data-ct],[data-modo],[data-ca],[data-cap],#back");if(!b)return;
+ if(b.id==="back"){(CC?ccSalvaSubito():salvaSubito()).then(elenco);return}
+ if(b.dataset.modo){MODO=b.dataset.modo;try{localStorage.setItem("modo",MODO)}catch(x){}elenco();return}
+ if(b.dataset.cap){apriCant(b.dataset.cap);return}
+ if(b.dataset.ct){CT=b.dataset.ct;ccSalvaSubito();cScheda();return}
+ if(b.dataset.ca){cClick(b);return}
  if(b.dataset.apri){dbAll().then(function(L){var s=L.filter(function(x){return x.id===b.dataset.apri})[0];if(s)apri(s)});return}
  if(b.closest("nav")){TAB=b.dataset.t;salvaSubito();scheda();return}
  var a=b.dataset.a,i=+b.dataset.i;
@@ -218,6 +261,124 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-a],[
  if(a==="invia"){salvaSubito().then(invia);return}
  if(a==="elimina"){if(confirm("Eliminare dal telefono il sopralluogo di «"+(CUR.cliente.nome||"cliente")+"»?"+(CUR.inviato?"":"\nATTENZIONE: non l'hai ancora inviato al PC.")))dbDel(CUR.id).then(elenco);return}});
 
+/* ===== CANTIERI: ore degli operai, misure per la contabilità, foto e note del giorno =====
+   I cantieri e le voci arrivano dal PC (file «telefono-dati.json» in Drive › Archivio Preventivi › Sopralluoghi).
+   Tutto resta sul telefono finché non premi «Invia»: il file va nella stessa cartella e il PC lo importa. */
+var PC=null,OPX=[],CC=null,CT="ore",GD=oggi(),CST=null,VAP="",VQ="";
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function mv(x){var f=function(v){return String(v==null?"":v).trim()!==""},any=f(x.n)||f(x.L)||f(x.W)||f(x.H);if(!any)return 0;var v=(f(x.n)?num(x.n):1)*(f(x.L)?num(x.L):1)*(f(x.W)?num(x.W):1)*(f(x.H)?num(x.H):1);return Math.round(v*100)/100}
+function nonInv(L){return (L||[]).filter(function(x){return !x.sent})}
+function daInv(c){return nonInv(c.ore).filter(function(x){return num(x.ore)+num(x.str)>0}).length+nonInv(c.misure).length+nonInv(c.foto).length+nonInv(c.note).length}
+function ccSalva(){if(!CC)return;CC.mod=Date.now();clearTimeout(CST);CST=setTimeout(function(){dbPut(CC,"c").catch(function(e){toast("Non riesco a salvare sul telefono: "+e)})},250)}
+function ccSalvaSubito(){clearTimeout(CST);return CC?dbPut(CC,"c"):Promise.resolve()}
+function caricaPC(){return Promise.all([kGet("pc"),kGet("opx")]).then(function(r){PC=r[0]||null;OPX=r[1]||[]})}
+function pcCant(id){if(id==="sede")return {id:"sede",num:"",cli:"Sede / magazzino",ogg:"Solo ore degli operai",voci:[]};return PC&&(PC.cantieri||[]).filter(function(c){return c.id===id})[0]}
+function etichetta(c){return c.id==="sede"?"Sede / magazzino":((c.num?c.num+" · ":"")+(c.cli||"")+(c.ogg?" · "+c.ogg:""))}
+function operai(){var L=((PC&&PC.operai)||[]).map(function(o){return {id:o.id,nome:o.nome}});OPX.forEach(function(n){if(!L.some(function(o){return o.nome.toLowerCase()===n.toLowerCase()}))L.push({id:"",nome:n})});return L}
+
+/* ----- elenco dei cantieri ----- */
+function cantieri(){document.getElementById("tit").textContent="Cantieri";
+ Promise.all([caricaPC(),dbAll("c")]).then(function(r){var REC={};r[1].forEach(function(c){REC[c.id]=c});
+  var h=seg()+'<div class="card"><h2>📥 Dati dal PC</h2>';
+  if(PC){var d=new Date(PC.meta.creato);h+='<p style="margin:0">Aggiornati il <b>'+d.toLocaleDateString("it-IT")+' alle '+d.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})+'</b><br><small>'+(PC.cantieri||[]).length+' cantieri in corso · '+(PC.operai||[]).length+' operai</small></p>'}
+  else h+='<p style="margin:0">Non hai ancora preso i dati dal PC: servono per vedere i cantieri in corso, le loro voci e gli operai.</p>';
+  h+='<button class="btn sec" data-ca="dati">📥 Prendi i dati dal PC</button><ol class="passi hint"><li>Sul PC: Home › «📱 Dal telefono» › <b>«📲 Dati per il telefono»</b> (il programma lo fa anche da solo all\'avvio).</li><li>Qui premi il pulsante e scegli <b>Sfoglia › Google Drive › Archivio Preventivi › Sopralluoghi › telefono-dati.json</b>.</li></ol></div>';
+  var L=((PC&&PC.cantieri)||[]).slice();L.push(pcCant("sede"));
+  h+='<div class="list">';
+  if(!PC)h+='<div class="vuoto">Nessun cantiere: prendi prima i dati dal PC.<br>Puoi già segnare le ore in «Sede / magazzino».</div>';
+  L.forEach(function(c){var rc=REC[c.id],n=rc?daInv(rc):0;h+='<div class="it" data-cap="'+esc(c.id)+'"><div class="tx"><b>'+esc(c.id==="sede"?"🏢 Sede / magazzino":(c.cli||"Cantiere"))+'</b><small>'+esc(c.id==="sede"?"solo ore degli operai":((c.num||"")+(c.ogg?" · "+c.ogg:"")))+(c.cont?' · contabilità':'')+'</small></div>'+(n?'<span class="tag">'+n+' da inviare</span>':(rc&&rc.inviato?'<span class="tag ok">inviato ✓</span>':''))+'</div>'});
+  // cantieri con dati sul telefono che non sono più nell'elenco del PC
+  r[1].forEach(function(rc){if(rc.id!=="sede"&&!L.some(function(c){return c.id===rc.id})&&daInv(rc))h+='<div class="it" data-cap="'+esc(rc.id)+'"><div class="tx"><b>'+esc(rc.lb||"Cantiere")+'</b><small>non più tra i cantieri in corso del PC</small></div><span class="tag">'+daInv(rc)+' da inviare</span></div>'});
+  h+='</div>';document.getElementById("app").innerHTML=h}).catch(function(e){document.getElementById("app").innerHTML='<div class="card">Errore: '+esc(e)+'</div>'})}
+function prendiDati(f){if(!f)return;var fr=new FileReader();fr.onload=function(){var j;try{j=JSON.parse(fr.result)}catch(x){toast("Il file non è leggibile: scegli «telefono-dati.json»");return}
+  if(!j||!j.meta||j.meta.tipo!=="cantiere-sg-pc"){toast("Questo non è il file del PC: scegli «telefono-dati.json»");return}
+  kSet("pc",j).then(function(){PC=j;toast("✔ Dati presi: "+(j.cantieri||[]).length+" cantieri, "+(j.operai||[]).length+" operai");cantieri()})};fr.onerror=function(){toast("Non riesco a leggere il file")};fr.readAsText(f)}
+
+/* ----- un cantiere ----- */
+function apriCant(id){dbAll("c").then(function(R){var rc=R.filter(function(x){return x.id===id})[0],c=pcCant(id);
+  if(!rc)rc={id:id,lb:"",ore:[],misure:[],foto:[],note:[],inviato:""};
+  if(c)rc.lb=etichetta(c);CC=rc;CT=id==="sede"?"ore":(CT||"ore");if(id==="sede")CT="ore";VAP="";VQ="";
+  document.getElementById("navc").hidden=false;document.getElementById("back").hidden=false;
+  [].forEach.call(document.querySelectorAll("#navc button"),function(b){b.style.display=id==="sede"&&b.dataset.ct!=="ore"&&b.dataset.ct!=="inv"?"none":""});
+  document.getElementById("navc").style.gridTemplateColumns=id==="sede"?"1fr 1fr":"";cScheda()})}
+function giornoHtml(){return '<div class="giorno"><button data-ca="gg" data-n="-1">‹</button><input type="date" id="gd" value="'+GD+'"><button data-ca="gg" data-n="1">›</button></div>'}
+function cScheda(){var c=CC,pc=pcCant(c.id)||{voci:[]};document.getElementById("tit").textContent=c.id==="sede"?"Sede / magazzino":(pc.cli||c.lb||"Cantiere");
+ [].forEach.call(document.querySelectorAll("#navc button"),function(b){b.classList.toggle("on",b.dataset.ct===CT)});
+ var h='<p class="hint" style="margin:0 0 8px">'+esc(c.lb||etichetta(pc))+'</p>';
+ if(CT==="ore"){var ops=operai(),giu=c.ore.filter(function(x){return x.d===GD});
+  h+='<div class="card"><h2>⏱ Ore degli operai</h2>'+giornoHtml();
+  if(!ops.length)h+='<p class="hint">Nessun operaio: aggiungili qui sotto (oppure nel Registro giornaliero del PC e poi riprendi i dati dal PC).</p>';
+  else{h+='<div class="op hd"><span>Operaio</span><span style="text-align:right">Ore</span><span style="text-align:right">Straord.</span></div>';
+   ops.forEach(function(o){var x=giu.filter(function(y){return (o.id&&y.op===o.id)||(!y.op&&y.opNome.toLowerCase()===o.nome.toLowerCase())})[0]||{},dis=x.sent?' disabled':'';
+    h+='<div class="op'+(x.sent?' inv':'')+'"><b>'+esc(o.nome)+(x.sent?' <small class="tag ok">inviato</small>':'')+'</b><input inputmode="decimal" data-ore="'+esc(o.nome)+'" data-op="'+esc(o.id)+'" data-f="ore" value="'+esc(x.ore||"")+'" placeholder="0"'+dis+'><input inputmode="decimal" data-ore="'+esc(o.nome)+'" data-op="'+esc(o.id)+'" data-f="str" value="'+esc(x.str||"")+'" placeholder="0"'+dis+'></div>'});
+   h+='<button class="btn small sec" data-ca="tutti">Tutti 8 ore</button>'}
+  var tot=giu.reduce(function(a,x){return a+num(x.ore)+num(x.str)},0);
+  h+='<p class="tot">Totale del giorno: '+f2(tot)+' ore</p><button class="btn small sec" data-ca="opadd">＋ Aggiungi operaio</button><p class="hint">Il costo lo calcola il PC con il costo orario del Registro giornaliero.</p></div>'}
+ if(CT==="mis"){var V=pc.voci||[],q=VQ.toLowerCase();
+  h+='<div class="card"><h2>📐 Misure per la contabilità</h2>'+giornoHtml()+'<input id="vq" placeholder="Cerca la voce (es. massetto, 1.5)" value="'+esc(VQ)+'" autocomplete="off">';
+  if(!V.length)h+='<p class="hint">Nessuna voce: sul PC il lavoro deve essere «accettato» e poi riprendi i dati dal PC.</p>';
+  V.filter(function(v){return !q||(v.n+" "+v.d+" "+v.s).toLowerCase().indexOf(q)>-1}).forEach(function(v){var mm=c.misure.filter(function(m){return m.k===v.k}),ap=VAP===v.k,add=mm.reduce(function(a,m){return a+mv(m)},0);
+   h+='<div class="voce'+(ap?' aperta':'')+'" id="v'+v.k.replace(".","_")+'"><div data-ca="vap" data-k="'+v.k+'"><b>'+esc(v.n)+'</b> <span class="vt">'+esc(v.d)+'</span><div class="vq">Sul PC: '+esc(v.q)+' '+esc(v.u)+(v.m?' ('+v.m+' misure)':'')+(mm.length?' · <b style="color:var(--acc2)">dal telefono +'+f2(add)+' '+esc(v.u)+'</b>':'')+'</div></div>';
+   if(ap){h+='<label>Descrizione della misura</label><input id="md" placeholder="es. bagno, parete nord" autocomplete="off"><div class="mis" style="margin-top:6px"><div><label>P.ti</label><input id="mn" inputmode="decimal"></div><div><label>Lung.</label><input id="mL" inputmode="decimal"></div><div><label>Larg.</label><input id="mW" inputmode="decimal"></div><div><label>Alt.</label><input id="mH" inputmode="decimal"></div></div><div class="mq" id="mq">= 0 '+esc(v.u)+'</div><p class="hint">Si moltiplicano i campi pieni; puoi scrivere anche 2,5+1,2.</p><button class="btn" data-ca="madd" data-k="'+v.k+'">＋ Aggiungi misura</button>';
+    mm.forEach(function(m){h+='<div class="mrow'+(m.sent?' inv':'')+'"><span>'+dtIt(m.dt)+' · '+esc(m.d||"Misura")+'<br><small>'+[m.n&&"p.ti "+m.n,m.L&&"lung. "+m.L,m.W&&"larg. "+m.W,m.H&&"alt. "+m.H].filter(Boolean).join(" × ")+'</small></span><b>'+f2(mv(m))+'</b>'+(m.sent?' <small class="tag ok">inviata</small>':' <button class="btn small del" data-ca="mdel" data-id="'+m.id+'">✕</button>')+'</div>'})}
+   h+='</div>'});
+  h+='</div>'}
+ if(CT==="fot"){h+='<div class="card"><h2>📷 Foto del cantiere</h2>'+giornoHtml()+'<button class="btn or" data-a="cam">📷 Scatta una foto</button><button class="btn sec" data-a="gal">🖼 Scegli dalla galleria</button>';
+  var F=c.foto.filter(function(f){return f.d===GD});
+  if(F.length){var vo='<option value="">— voce (facoltativa) —</option>'+(pc.voci||[]).map(function(v){return '<option value="'+v.n+'">'+esc(v.n+" "+v.d.slice(0,40))+'</option>'}).join("");
+   h+='<div class="fotos">'+F.map(function(f){var i=c.foto.indexOf(f);return '<div class="foto'+(f.sent?' inv':'')+'"><img src="'+f.img+'" alt=""><div class="fb"><input data-cf="'+i+'" data-f="c" value="'+esc(f.c)+'" placeholder="Didascalia"'+(f.sent?' disabled':'')+'><select data-cf="'+i+'" data-f="vn"'+(f.sent?' disabled':'')+'>'+vo.replace('value="'+esc(f.vn)+'"','value="'+esc(f.vn)+'" selected')+'</select>'+(f.sent?'<small class="tag ok">inviata</small>':'<button class="x" data-ca="fdel" data-i="'+i+'">Elimina</button>')+'</div></div>'}).join("")+'</div>'}
+  else h+='<p class="hint">Nessuna foto in questo giorno.</p>';
+  h+='</div>'}
+ if(CT==="not"){var N=c.note.filter(function(n){return n.d===GD});
+  h+='<div class="card"><h2>📝 Note del giorno</h2>'+giornoHtml()+'<textarea id="cnota" placeholder="Lavori eseguiti, consegne, problemi… (detta con 🎤)"></textarea><button class="btn" data-ca="nadd">Aggiungi nota</button>';
+  h+=N.map(function(n){return '<div class="nota'+(n.sent?' inv':'')+'"><small>'+dtIt(n.d)+(n.sent?' · inviata':'')+'</small><br>'+esc(n.t).replace(/\n/g,"<br>")+(n.sent?'':' <button class="btn small del" data-ca="ndel" data-id="'+n.id+'">✕</button>')+'</div>'}).join("");
+  h+='<p class="hint">Sul PC vanno nel Giornale dei lavori del cantiere, con gli operai presenti quel giorno.</p></div>'}
+ if(CT==="inv"){var o=nonInv(c.ore).filter(function(x){return num(x.ore)+num(x.str)>0}),m=nonInv(c.misure),f=nonInv(c.foto),n=nonInv(c.note),tot=o.length+m.length+f.length+n.length;
+  h+='<div class="card"><h2>📤 Invia al PC</h2><p>Da inviare:<br><b>'+o.length+'</b> righe di ore · <b>'+m.length+'</b> misure · <b>'+f.length+'</b> foto · <b>'+n.length+'</b> '+(n.length===1?'nota':'note')+'</p>'+
+  '<button class="btn ok" data-ca="invia"'+(tot?'':' disabled')+'>📤 Invia a Google Drive</button>'+
+  '<ol class="passi"><li>Premi il pulsante: si apre «Condividi».</li><li>Scegli <b>«Salva in File»</b> › <b>Google Drive › Archivio Preventivi › Sopralluoghi</b>.</li><li>Sul PC: Home › «invii dal telefono» › <b>Importa</b>.</li></ol>'+
+  (c.inviato?'<p class="hint">Ultimo invio: '+esc(c.inviato)+'. Quello già inviato non si rimanda: resta qui in grigio.</p>':'')+'</div>';
+  var sent=c.ore.concat(c.misure,c.foto,c.note).filter(function(x){return x.sent}).length;
+  if(sent)h+='<button class="btn sec" data-ca="pulisci">Togli dal telefono le '+sent+' cose già inviate</button>'}
+ document.getElementById("app").innerHTML=h;if(CT==="mis"&&VAP){var ve=document.getElementById("v"+VAP.replace(".","_"));if(ve)setTimeout(function(){ve.scrollIntoView({block:"start"});window.scrollBy(0,-70)},30)}else window.scrollTo(0,0)}
+function cOre(t){var nome=t.dataset.ore,op=t.dataset.op||"",x=CC.ore.filter(function(y){return y.d===GD&&((op&&y.op===op)||(!y.op&&y.opNome.toLowerCase()===nome.toLowerCase()))})[0];
+ if(!x){x={id:uid(),d:GD,op:op,opNome:nome,ore:"",str:""};CC.ore.push(x)}if(x.sent)return;x[t.dataset.f]=t.value;ccSalva()}
+function cInput(t){if(t.dataset.ore!==undefined){cOre(t);var tt=document.querySelector(".tot");if(tt)tt.textContent="Totale del giorno: "+f2(CC.ore.filter(function(x){return x.d===GD}).reduce(function(a,x){return a+num(x.ore)+num(x.str)},0))+" ore";return}
+ if(t.id==="vq"){VQ=t.value;clearTimeout(cInput.t);cInput.t=setTimeout(function(){var p=t.selectionStart;cScheda();var q=document.getElementById("vq");if(q){q.focus();try{q.setSelectionRange(p,p)}catch(x){}}},250);return}
+ if(/^m[nLWH]$/.test(t.id)){var x={n:val("mn"),L:val("mL"),W:val("mW"),H:val("mH")},pc=pcCant(CC.id)||{voci:[]},v=(pc.voci||[]).filter(function(y){return y.k===VAP})[0];document.getElementById("mq").textContent="= "+f2(mv(x))+" "+(v?v.u:"");return}
+ if(t.dataset.cf!==undefined){var f=CC.foto[+t.dataset.cf];if(f&&!f.sent){f[t.dataset.f]=t.value;ccSalva()}}}
+function cChange(t){if(t.id==="gd"){GD=t.value||oggi();cScheda();return}if(t.dataset.cf!==undefined){var f=CC.foto[+t.dataset.cf];if(f&&!f.sent){f[t.dataset.f]=t.value;ccSalva()}}}
+function val(id){var e=document.getElementById(id);return e?String(e.value).trim():""}
+function cFoto(files){var L=[].slice.call(files||[]);if(!L.length)return;toast("Preparo "+L.length+" foto…");var p=Promise.resolve(),n=0;
+ L.forEach(function(f){p=p.then(function(){return leggiFoto(f).then(function(img){if(img){CC.foto.push({id:uid(),d:GD,c:"",vn:"",img:img});n++}})})});
+ p.then(ccSalvaSubito).then(function(){cScheda();toast(n+(n===1?" foto aggiunta":" foto aggiunte"))})}
+function cClick(b){var a=b.dataset.ca;
+ if(a==="dati"){document.getElementById("fdati").click();return}
+ if(a==="gg"){var d=new Date(GD+"T12:00:00");d.setDate(d.getDate()+(+b.dataset.n));d.setMinutes(d.getMinutes()-d.getTimezoneOffset());GD=d.toISOString().slice(0,10);cScheda();return}
+ if(a==="tutti"){operai().forEach(function(o){var x=CC.ore.filter(function(y){return y.d===GD&&((o.id&&y.op===o.id)||(!y.op&&y.opNome.toLowerCase()===o.nome.toLowerCase()))})[0];if(!x){x={id:uid(),d:GD,op:o.id,opNome:o.nome,ore:"",str:""};CC.ore.push(x)}if(!x.sent&&!num(x.ore))x.ore="8"});ccSalva();cScheda();return}
+ if(a==="opadd"){var n=(prompt("Nome dell'operaio")||"").trim();if(!n)return;if(operai().some(function(o){return o.nome.toLowerCase()===n.toLowerCase()})){toast("C'è già");return}OPX.push(n);kSet("opx",OPX).then(cScheda);return}
+ if(a==="vap"){VAP=VAP===b.dataset.k?"":b.dataset.k;cScheda();if(VAP)setTimeout(function(){var d=document.getElementById("md");if(d)d.focus()},350);return}
+ if(a==="madd"){var x={n:val("mn"),L:val("mL"),W:val("mW"),H:val("mH")};if(!mv(x)){toast("Scrivi almeno una misura");return}var pc=pcCant(CC.id)||{voci:[]},v=(pc.voci||[]).filter(function(y){return y.k===b.dataset.k})[0];if(!v)return;
+  CC.misure.push({id:uid(),k:v.k,vn:v.n,vd:v.d,d:val("md"),n:x.n,L:x.L,W:x.W,H:x.H,dt:GD});ccSalva();cScheda();toast("Misura aggiunta: "+f2(mv(x))+" "+v.u);setTimeout(function(){var d=document.getElementById("md");if(d)d.focus()},350);return}
+ if(a==="mdel"){if(!confirm("Togliere questa misura?"))return;CC.misure=CC.misure.filter(function(m){return m.id!==b.dataset.id});ccSalva();cScheda();return}
+ if(a==="fdel"){if(!confirm("Eliminare questa foto?"))return;CC.foto.splice(+b.dataset.i,1);ccSalva();cScheda();return}
+ if(a==="nadd"){var t=val("cnota");if(!t)return;CC.note.push({id:uid(),d:GD,t:t});ccSalva();cScheda();return}
+ if(a==="ndel"){if(!confirm("Eliminare questa nota?"))return;CC.note=CC.note.filter(function(n){return n.id!==b.dataset.id});ccSalva();cScheda();return}
+ if(a==="invia"){ccSalvaSubito().then(cInvia);return}
+ if(a==="pulisci"){if(!confirm("Togliere dal telefono ore, misure, foto e note già inviate al PC?"))return;["ore","misure","foto","note"].forEach(function(k){CC[k]=CC[k].filter(function(x){return !x.sent})});ccSalvaSubito().then(cScheda);return}}
+
+/* ----- invio ----- */
+function cInvia(){var c=CC,pc=pcCant(c.id)||{},ora_=new Date().toISOString(),
+  o=nonInv(c.ore).filter(function(x){return num(x.ore)+num(x.str)>0}),m=nonInv(c.misure),f=nonInv(c.foto),n=nonInv(c.note);
+ var a=c.id==="sede"?"sede":"p:"+c.id,date=o.concat(m.map(function(x){return {d:x.dt}}),f,n).map(function(x){return x.d}).sort();
+ var meta={tipo:"cantiere-sg-cantiere",versione:1,id:uid(),data:date.length?date[date.length-1]:oggi(),pid:c.id,cantiere:String(c.lb||etichetta(pc)).replace(/[{}]/g,""),ore:o.length,misure:m.length,foto:f.length,note:n.length,inviato:ora_};
+ var txt=JSON.stringify({meta:meta,ore:o.map(function(x){return {id:x.id,d:x.d,op:x.op,opNome:x.opNome,a:a,ore:x.ore,str:x.str}}),misure:m.map(function(x){return {id:x.id,k:x.k,vn:x.vn,vd:x.vd,d:x.d,n:x.n,L:x.L,W:x.W,H:x.H,dt:x.dt}}),foto:f.map(function(x){return {id:x.id,d:x.d,c:x.c,vn:x.vn,img:x.img}}),note:n.map(function(x){return {id:x.id,d:x.d,t:x.t}})});
+ var slug=String(c.id==="sede"?"sede":(pc.cli||"cantiere")).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,30)||"cantiere";
+ var nm="cantiere_"+oggi()+"_"+slug+"_"+meta.id.slice(-4)+".json",file;
+ var fatto=function(){o.concat(m,f,n).forEach(function(x){x.sent=ora_});c.inviato=new Date().toLocaleString("it-IT");ccSalvaSubito().then(cScheda)};
+ try{file=new File([txt],nm,{type:"application/json"})}catch(e){file=null}
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:nm}).then(function(){fatto();toast("Inviato ✓")}).catch(function(e){if(e&&e.name==="AbortError")toast("Invio annullato: niente è segnato come inviato");else scarica(txt,nm,fatto)})}
+ else scarica(txt,nm,fatto)}
 /* ===== avvio ===== */
 dbOpen().then(elenco).catch(function(e){document.getElementById("app").innerHTML='<div class="card">Questo browser non permette di salvare i dati: '+esc(e)+'</div>'});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});
