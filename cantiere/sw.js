@@ -1,5 +1,5 @@
 // Cantiere SG · app del telefono: si apre anche senza campo. Tocca solo la propria copia: quella dell'app «Sopralluogo» resta com'e'.
-const V = "cantiere-sg-v1", FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icona-180.png", "icona-192.png", "icona-512.png"];
+const V = "cantiere-sg-v2", FILES = ["./", "index.html", "app.js", "manifest.webmanifest", "icona-180.png", "icona-192.png", "icona-512.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("cantiere-sg-") && x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", (e) => {
